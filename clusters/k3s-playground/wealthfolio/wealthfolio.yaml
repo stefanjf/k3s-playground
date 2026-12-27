@@ -4,15 +4,6 @@ metadata:
   name: wealthfolio
 ---
 apiVersion: v1
-kind: Secret
-metadata:
-  name: wealthfolio-secret
-  namespace: wealthfolio
-type: Opaque
-stringData:
-  WF_SECRET_KEY: "2GWkERCIxqJhH7vX4bMXLwVDO1yVmVH2NTepKOdV7dQ="
----
-apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: wealthfolio-data
@@ -55,12 +46,19 @@ spec:
           value: "/data/wealthfolio.db"
         - name: WF_CORS_ALLOW_ORIGINS
           value: "https://wealthfolio.lan"
-        - name: WF_AUTH_REQUIRED
-          value: "false"
+        # wealthfolio-auth and wealthfolio-master-key are created by hand and are
+        # deliberately not kept in Git: this repository is public.
+        - name: WF_AUTH_PASSWORD_HASH
+          valueFrom:
+            secretKeyRef:
+              name: wealthfolio-auth
+              key: password-hash
+        - name: WF_MCP_ENABLED
+          value: "true"
         - name: WF_SECRET_KEY
           valueFrom:
             secretKeyRef:
-              name: wealthfolio-secret
+              name: wealthfolio-master-key
               key: WF_SECRET_KEY
         volumeMounts:
         - name: wealthfolio-data
@@ -71,10 +69,8 @@ spec:
         env:
         - name: WEALTHFOLIO_API_URL
           value: "http://127.0.0.1:8088"
-        # Login is off, but the companion will not start without a credential set.
-        # This is a placeholder, not a secret; Wealthfolio ignores it.
-        - name: WEALTHFOLIO_API_KEY
-          value: "login-is-disabled"
+        - name: WEALTHFOLIO_PASSWORD_FILE
+          value: "/run/secrets/wealthfolio/password"
         - name: WEALTHFOLIO_DB_PATH
           value: "/mnt/wealthfolio/wealthfolio.db"
         - name: WEALTHFOLIO_PROFILE_ID
@@ -85,10 +81,19 @@ spec:
         - name: wealthfolio-data
           mountPath: /mnt/wealthfolio
           readOnly: true
+        - name: wealthfolio-password
+          mountPath: /run/secrets/wealthfolio
+          readOnly: true
       volumes:
       - name: wealthfolio-data
         persistentVolumeClaim:
           claimName: wealthfolio-data
+      - name: wealthfolio-password
+        secret:
+          secretName: wealthfolio-auth
+          items:
+          - key: password
+            path: password
 ---
 apiVersion: v1
 kind: Service
