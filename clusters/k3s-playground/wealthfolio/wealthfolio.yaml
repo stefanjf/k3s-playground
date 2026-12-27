@@ -31,6 +31,9 @@ metadata:
   namespace: wealthfolio
 spec:
   replicas: 1
+  # One writer at a time: the SQLite database must not be opened by two pods.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: wealthfolio
@@ -62,6 +65,26 @@ spec:
         volumeMounts:
         - name: wealthfolio-data
           mountPath: /data
+      # Background SimpleFIN sync. Keep the version equal to the installed add-on.
+      - name: simplefin-sync
+        image: ghcr.io/bubbles840/wealthfolio-simplefin-sync:1.80.0
+        env:
+        - name: WEALTHFOLIO_API_URL
+          value: "http://127.0.0.1:8088"
+        # Login is off, but the companion will not start without a credential set.
+        # This is a placeholder, not a secret; Wealthfolio ignores it.
+        - name: WEALTHFOLIO_API_KEY
+          value: "login-is-disabled"
+        - name: WEALTHFOLIO_DB_PATH
+          value: "/mnt/wealthfolio/wealthfolio.db"
+        - name: WEALTHFOLIO_PROFILE_ID
+          value: "69330b5e-b2bd-44da-a60a-9a140a51acee"
+        - name: TZ
+          value: "America/New_York"
+        volumeMounts:
+        - name: wealthfolio-data
+          mountPath: /mnt/wealthfolio
+          readOnly: true
       volumes:
       - name: wealthfolio-data
         persistentVolumeClaim:
