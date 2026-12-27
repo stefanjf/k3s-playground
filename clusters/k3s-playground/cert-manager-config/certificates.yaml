@@ -36,3 +36,16 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - openclaw.lan
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wealthfolio-tls
+  namespace: wealthfolio
+spec:
+  secretName: wealthfolio-tls
+  issuerRef:
+    name: lan-ca
+    kind: ClusterIssuer
+  dnsNames:
+    - wealthfolio.lan
