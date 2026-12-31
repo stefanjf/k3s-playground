@@ -11,3 +11,4 @@ resources:
   - openclaw/openclaw.yaml
   - openclaw/ingress.yaml
   - wealthfolio/wealthfolio.yaml
+  - signal/signal.yaml
